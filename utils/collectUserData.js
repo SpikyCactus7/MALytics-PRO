@@ -7,25 +7,36 @@ async function collectUserData(username, malClient, type = 'anime') {
     const allMedia = [];
     let userPicture = null;
 
-    try {
-        const jikanRes = await fetch(`https://api.jikan.moe/v4/users/${username}`);
-        if (jikanRes.ok) {
-            const jikanData = await jikanRes.json();
-            if (jikanData.data?.images?.jpg?.image_url) {
-                userPicture = jikanData.data.images.jpg.image_url;
+    const avatarPromise = (async () => {
+        try {
+            const res = await fetch(`https://myanimelist.net/profile/${encodeURIComponent(username)}`);
+            if (res.ok) {
+                const html = await res.text();
+                const ogTag = html.match(/<meta[^>]+property=["']og:image["'][^>]*>/i)?.[0];
+                const ogUrl = ogTag?.match(/content=["']([^"']+)["']/i)?.[1];
+                if (ogUrl?.includes('/userimages/')) {
+                    userPicture = ogUrl;
+                } else {
+                    const userImg = html.match(/<div[^>]+class=["'][^"']*user-image[^"']*["'][^>]*>[\s\S]*?<img[^>]+>/i)?.[0];
+                    const imgUrl = userImg?.match(/(?:data-src|src)=["']([^"']+)["']/i)?.[1];
+                    if (imgUrl?.includes('/userimages/')) {
+                        userPicture = imgUrl;
+                    }
+                }
+            } else {
+                logger.error(`[collectUserData] MAL повернув статус ${res.status} для ${username}`);
             }
-        } else {
-            logger.error(`[collectUserData] Jikan повернув статус ${jikanRes.status} для ${username}`);
+        } catch (picError) {
+            logger.error(`[collectUserData] Не вдалося завантажити аватарку для ${username}: ${picError.cause?.code || picError.message}`);
         }
-    } catch (picError) {
-        logger.error(`[collectUserData] Не вдалося завантажити аватарку для ${username}: ${picError.message}`);
-    }
+    })();
 
     try {
         for await (const media of getList(username, malClient, type)) {  
             allMedia.push(media);
         }
-        
+
+        await avatarPromise;
         logger.info(`[collectUserData] Успіх! Всього зібрано для ${username} (${type}): ${allMedia.length}.`);
         
         if (allMedia.length === 0) {

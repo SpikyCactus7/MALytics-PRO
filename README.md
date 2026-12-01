@@ -13,7 +13,7 @@ MALytics — це веб-додаток, який аналізує профіл�
 * Бекенд: Node.js, Express.
 * Фронтенд: HTML, CSS (Variables), Vanilla JavaScript.
 * Іконки: Phosphor Icons.
-* Робота з даними: MyAnimeList API, Jikan API, Google Translate API (для локалізації).
+* Робота з даними: MyAnimeList API, Google Translate API (для локалізації).
 
 ## Встановлення та запуск
 
