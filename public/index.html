@@ -10,50 +10,62 @@
   <script src="lang/ua.js"></script>
 </head>
 <body>
-  <div class="lang-switcher">
-    <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
-    <button class="lang-btn" data-lang="ua" onclick="setLanguage('ua')">UA</button>
-  </div>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-brand">
+        <h1>MAL<span>ytics</span></h1>
+        <span class="header-tagline" lang="subtitle"></span>
+      </div>
+      <div class="lang-switcher">
+        <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+        <button class="lang-btn" data-lang="ua" onclick="setLanguage('ua')">UA</button>
+      </div>
+    </div>
+  </header>
   <main class="container">
-    <h1>MAL<span>ytics</span></h1>
-    <p class="hint" lang="subtitle"></p>
-     <div class="type-toggle">
-        <input type="radio" id="type-anime" name="search_type" value="anime" checked>
-        <input type="radio" id="type-manga" name="search_type" value="manga">
-        <label for="type-anime" lang="typeAnime"></label>
-        <label for="type-manga" lang="typeManga"></label>
-        <div class="slider"></div>
-    </div>
+    <section class="search-panel">
+      <div class="panel-header">
+        <div class="type-toggle">
+          <input type="radio" id="type-anime" name="search_type" value="anime" checked>
+          <input type="radio" id="type-manga" name="search_type" value="manga">
+          <label for="type-anime" lang="typeAnime"></label>
+          <label for="type-manga" lang="typeManga"></label>
+        </div>
+        <p class="hint" lang="subtitle"></p>
+      </div>
 
-    <div class="form-row">
-      <input id="inputUser" type="text" lang="placeholder">
-       <button id="btnFetch" lang="btnFetch"></button>
-    </div>
+      <div class="panel-body">
+        <div class="form-row">
+          <input id="inputUser" type="text" lang="placeholder" autocomplete="off" spellcheck="false">
+          <button id="btnFetch" lang="btnFetch"></button>
+        </div>
+      </div>
+    </section>
     <div id="status" class="status"></div>
     <div id="result" class="result"></div>
     <div class="analyze-container">
-        <button id="btnAnalyze" class="btn-analyze" disabled>
-            <i class="ph-fill ph-flask pulse-icon"></i>
-            <span lang="btnAnalyze"></span>
-        </button>
+      <button id="btnAnalyze" class="btn-analyze" disabled>
+        <i class="ph-bold ph-chart-bar"></i>
+        <span lang="btnAnalyze"></span>
+      </button>
     </div>
   </main>
-  <div id="recommendations" class="rec-container" style="display: none;"></div>
+  <section id="recommendations" class="rec-container" style="display: none;"></section>
   <footer class="footer">
     <div class="footer-inner" lang="footerText"></div>
   </footer>
 
   <div id="errorModal" class="modal-overlay" style="display: none;">
-      <div class="modal-content">
-          <div class="modal-text">
-              <h3 id="modalTitle">Помилка</h3>
-              <p id="modalDesc">Опис помилки</p>
-              <button id="modalCloseBtn" class="modal-btn" lang="gotIt"></button>
-          </div>
-          <div class="modal-image-wrapper">
-              <img id="modalImg" src="" alt="Error Mascot">
-          </div>
+    <div class="modal-content">
+      <div class="modal-text">
+        <h3 id="modalTitle">Помилка</h3>
+        <p id="modalDesc">Опис помилки</p>
+        <button id="modalCloseBtn" class="modal-btn" lang="gotIt"></button>
       </div>
+      <div class="modal-image-wrapper">
+        <img id="modalImg" src="" alt="Error Mascot">
+      </div>
+    </div>
   </div>
 
   <script>
@@ -72,35 +84,31 @@
   const modalCloseBtn = document.getElementById('modalCloseBtn');
 
   function showErrorModal(title, desc, imgUrl) {
-      modalTitle.textContent = title;
-      modalDesc.textContent = desc;
-      modalImg.src = imgUrl; 
-      errorModal.style.display = 'flex';
+    modalTitle.textContent = title;
+    modalDesc.textContent = desc;
+    modalImg.src = imgUrl;
+    errorModal.style.display = 'flex';
   }
 
   modalCloseBtn.addEventListener('click', () => {
-      errorModal.style.display = 'none';
+    errorModal.style.display = 'none';
   });
 
   const defaultToggle = document.getElementById('type-anime');
   if (defaultToggle) {
-      defaultToggle.checked = true;
+    defaultToggle.checked = true;
   }
   let currentType = 'anime';
   document.body.classList.remove('theme-manga');
 
   document.querySelectorAll('input[name="search_type"]').forEach(radio => {
-      radio.addEventListener('change', (e) => {
-          currentType = e.target.value;
-          if (currentType === 'manga') {
-              document.body.classList.add('theme-manga');
-          } else {
-              document.body.classList.remove('theme-manga');
-          }
-          btnAnalyze.disabled = true;
-          result.innerHTML = '';
-          recommendationsDiv.style.display = 'none';
-      });
+    radio.addEventListener('change', (e) => {
+      currentType = e.target.value;
+      document.body.classList.toggle('theme-manga', currentType === 'manga');
+      btnAnalyze.disabled = true;
+      result.innerHTML = '';
+      recommendationsDiv.style.display = 'none';
+    });
   });
 
   const translations = {
@@ -110,7 +118,7 @@
 
   let currentLang = localStorage.getItem('site_lang') || 'en';
   function t(key) {
-      return translations[currentLang][key] || key;
+    return translations[currentLang][key] || key;
   }
   function setLanguage(lang) {
     currentLang = lang;
@@ -118,22 +126,18 @@
     document.documentElement.lang = lang;
     const dictionary = translations[lang];
     document.querySelectorAll('[lang]:not(html)').forEach(el => {
-        const key = el.getAttribute('lang');
-        if (dictionary[key]) {
-            if (el.tagName === 'INPUT') {
-                el.placeholder = dictionary[key];
-            } else {
-                el.innerHTML = dictionary[key];
-            }
+      const key = el.getAttribute('lang');
+      if (dictionary[key]) {
+        if (el.tagName === 'INPUT') {
+          el.placeholder = dictionary[key];
+        } else {
+          el.innerHTML = dictionary[key];
         }
+      }
     });
 
     document.querySelectorAll('.lang-btn').forEach(btn => {
-        if (btn.getAttribute('data-lang') === lang) {
-            btn.classList.add('active');
-        } else {
-            btn.classList.remove('active');
-        }
+      btn.classList.toggle('active', btn.getAttribute('data-lang') === lang);
     });
 
     if (currentData) renderList(currentData);
@@ -157,50 +161,65 @@
     }
   }
 
-function renderList(data){
-      result.innerHTML = '';
-      if(!data) return;
-      const header = document.createElement('div');
-      header.className = 'summary';
-      const avatarHtml = data.picture ? `<img src="${data.picture}" alt="Avatar" class="profile-avatar">` : '';
-      header.innerHTML = `<span class="summary-inline">${t('profile')}: ${avatarHtml} <strong>${data.username}</strong> — ${t('found')}: ${data.total}</span>`;
-      result.appendChild(header);
-      const ul = document.createElement('ul');
-      ul.className = 'anime-list';
-      
-      const fragment = document.createDocumentFragment();
-      const sortlist = [...data.list].sort((a,b) => b.score - a.score);
-      
-      sortlist.forEach(item => {
-        const displayGenres = (item.genres || []).map(g => {
-            if (currentLang === 'ua' && typeof genreTranslations !== 'undefined' && genreTranslations[g]) {
-                return genreTranslations[g];
-            }
-            return g; 
-        });
-        const li = document.createElement('li');
-        li.innerHTML = `
-          <div>
-            <strong>${item.title}</strong>
-            <span class="genres">${displayGenres.join(', ')}</span>
-          </div>
-          <span class="score-badge">${item.score}/10</span>
-        `;
-        fragment.appendChild(li);
+  function renderList(data){
+    result.innerHTML = '';
+    if(!data) return;
+    const header = document.createElement('div');
+    header.className = 'summary';
+        const avatarHtml = data.picture ? `<img src="${data.picture}" alt="Avatar" class="profile-avatar">` : '';
+    header.innerHTML = `
+      <div class="summary-inline">
+        ${avatarHtml}
+        <span>${t('profile')}: <strong>${data.username}</strong></span>
+      </div>
+      <span class="summary-badge">${t('found')}: <strong>${data.total}</strong></span>`;
+    result.appendChild(header);
+    const tableHead = document.createElement('div');
+    tableHead.className = 'list-columns';
+    tableHead.innerHTML = `
+      <span>#</span>
+      <span>${t('title')}</span>
+      <span style="text-align:right;">${t('score')}</span>`;
+    result.appendChild(tableHead);
+    const ul = document.createElement('ul');
+    ul.className = 'anime-list';
+
+    const fragment = document.createDocumentFragment();
+    const sortlist = [...data.list].sort((a,b) => b.score - a.score);
+
+    sortlist.forEach((item, idx) => {
+      const displayGenres = (item.genres || []).map(g => {
+        if (currentLang === 'ua' && typeof genreTranslations !== 'undefined' && genreTranslations[g]) {
+          return genreTranslations[g];
+        }
+        return g;
       });
-      
-      ul.appendChild(fragment);
-      result.appendChild(ul);
+      const li = document.createElement('li');
+      li.innerHTML = `
+        <span class="col-rank">${idx + 1}</span>
+        <div class="col-title">
+          <strong>${item.title}</strong>
+          <span class="genres">${displayGenres.join(', ')}</span>
+        </div>
+        <span class="score-badge">${item.score}/10</span>
+      `;
+      fragment.appendChild(li);
+    });
+
+    ul.appendChild(fragment);
+    result.appendChild(ul);
   }
 
   input.addEventListener('input', () => {
-      btnAnalyze.disabled = true;
+    btnAnalyze.disabled = true;
   });
 
   async function fetchList(){
     const raw = input.value;
     const username = extractUsername(raw);
-    if(!username){ status.textContent = t('enterUsernameError'); return; }
+    if(!username){status.textContent = t('enterUsernameError');
+      return;
+    }
     status.innerHTML = `<div class="spinner"></div><span>${t('loading')}</span>`;
     result.innerHTML = '';
     recommendationsDiv.style.display = 'none';
@@ -212,15 +231,15 @@ function renderList(data){
       const resp = await fetch(url);
       if(!resp.ok){
         status.textContent = '';
-        showErrorModal(t('errorTitle'), `${t('serverError')}: ${resp.status}. ${t('profileNotFound')}`, 'https://res.cloudinary.com/dpu7hpxua/image/upload/v1778942757/2_krchew.png'); 
+        showErrorModal(t('errorTitle'), `${t('serverError')}: ${resp.status}. ${t('profileNotFound')}`, 'https://res.cloudinary.com/dpu7hpxua/image/upload/v1778942757/2_krchew.png');
         return;
       }
       const data = await resp.json();
 
       if(!data.list || data.list.length === 0) {
-          status.textContent = '';
-          showErrorModal(t('emptyListTitle'), t('emptyListDesc'), 'https://res.cloudinary.com/dpu7hpxua/image/upload/v1778942757/2_krchew.png'); 
-          return;
+        status.textContent = '';
+        showErrorModal(t('emptyListTitle'), t('emptyListDesc'), 'https://res.cloudinary.com/dpu7hpxua/image/upload/v1778942757/2_krchew.png');
+        return;
       }
 
       currentData = data;
@@ -235,92 +254,96 @@ function renderList(data){
   }
 
   async function translateText(text) {
-      if (!text || text === 'Опис відсутній.') return text;
-      if (currentLang === 'en') return text;
-      try {
-          const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=uk&dt=t&q=${encodeURIComponent(text)}`);
-          const data = await res.json();
-          return data[0].map(item => item[0]).join('');
-      } catch(e) {
-          console.error('Translation error', e);
-          return text;
-      }
+    if (!text || text === 'Опис відсутній.') return text;
+    if (currentLang === 'en') return text;
+    try {
+      const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=uk&dt=t&q=${encodeURIComponent(text)}`);
+      const data = await res.json();
+      return data[0].map(item => item[0]).join('');
+    } catch(e) {
+      console.error('Translation error', e);
+      return text;
+    }
   }
 
   btnAnalyze.addEventListener('click', async () => {
     if(!currentData || !currentData.username) return;
-    
+
     const originalBtnText = btnAnalyze.innerHTML;
     btnAnalyze.innerHTML = `<div class="spinner"></div> <span>${t('analyzing')}</span>`;
     btnAnalyze.disabled = true;
 
     recommendationsDiv.style.display = 'none';
-    
+
     try {
-        const url = `${window.location.origin}/get_recommendations?username=${encodeURIComponent(currentData.username)}&type=${currentType}`;
-        const resp = await fetch(url);
-        
-        if (!resp.ok) throw new Error('Server error');
-        
-        const data = await resp.json();
-        const recs = data.recommendations;
+      const url = `${window.location.origin}/get_recommendations?username=${encodeURIComponent(currentData.username)}&type=${currentType}`;
+      const resp = await fetch(url);
 
-        if (!recs || recs.length === 0) {
-            showErrorModal(t('errorTitle'), t('noRecsError'), 'https://res.cloudinary.com/dpu7hpxua/image/upload/v1778942757/2_krchew.png'); 
-            btnAnalyze.innerHTML = originalBtnText;
-            btnAnalyze.disabled = false;
-            return;
-        }
+      if (!resp.ok) throw new Error('Server error');
 
-        recommendationsDiv.style.display = 'block';
-        recommendationsDiv.innerHTML = `<h2 class="rec-title"><span>///</span> ${t('personalRecs')}</h2>`;
-        
-        const grid = document.createElement('div');
-        grid.className = 'rec-grid';
-        let index = 0; 
-        
-        for (const item of recs) {
-            const translatedSynopsis = await translateText(item.synopsis);            
-            const displayGenres = (item.genres || []).map(g => {
-                if (currentLang === 'ua' && typeof genreTranslations !== 'undefined' && genreTranslations[g]) {
-                    return genreTranslations[g];
-                }
-                return g;
-            });
-            const tagsHtml = displayGenres.slice(0, 3).map(g => `<span class="rec-tag">${g}</span>`).join('');
+      const data = await resp.json();
+      const recs = data.recommendations;
 
-            const card = document.createElement('div');
-            card.className = 'rec-card';
-            card.style.animationDelay = `${index * 0.08}s`;
-            index++;
-            card.innerHTML = `
-                <div class="rec-img-wrapper">
-                    <img src="${item.picture}" alt="${item.title}">
-                    <div class="rec-badge-left">#${item.rank}</div>
-                    <div class="rec-badge">${Math.round((item.matchScore / 25) * 100)}% ${t('match')}</div>
-                </div>
-                <div class="rec-content">
-                    <div class="rec-tags">${tagsHtml}</div>
-                    <h3 class="rec-title-card">${item.title}</h3>
-                    <p class="rec-desc" title="${translatedSynopsis}">${translatedSynopsis}</p>
-                    <a href="https://myanimelist.net/${currentType}/${item.id}" target="_blank" class="rec-link">
-                        ${t('watchOnMAL')}
-                    <i class="ph-bold ph-arrow-square-out" style="font-size: 1.25rem;"></i>
-                    </a>
-                </div>
-            `;
-            grid.appendChild(card);
-        }
-        
-        recommendationsDiv.appendChild(grid);
-        recommendationsDiv.scrollIntoView({ behavior: 'smooth' });
-
-    } catch (error) {
-        console.error(error);
-        showErrorModal(t('errorTitle'), t('recFetchError'), 'https://res.cloudinary.com/dpu7hpxua/image/upload/v1778942757/2_krchew.png');
-    } finally {
+      if (!recs || recs.length === 0) {
+        showErrorModal(t('errorTitle'), t('noRecsError'), 'https://res.cloudinary.com/dpu7hpxua/image/upload/v1778942757/2_krchew.png');
         btnAnalyze.innerHTML = originalBtnText;
         btnAnalyze.disabled = false;
+        return;
+      }
+
+      const translatedSynopses = await Promise.all(recs.map(item => translateText(item.synopsis)));
+
+      recommendationsDiv.style.display = 'block';
+      recommendationsDiv.innerHTML = `
+        <div class="rec-bar">
+          <h2 class="rec-title">${t('personalRecs')}</h2>
+        </div>`;
+
+      const grid = document.createElement('div');
+      grid.className = 'rec-grid';
+
+      recs.forEach((item, index) => {
+        const translatedSynopsis = translatedSynopses[index];
+        const displayGenres = (item.genres || []).map(g => {
+          if (currentLang === 'ua' && typeof genreTranslations !== 'undefined' && genreTranslations[g]) {
+            return genreTranslations[g];
+          }
+          return g;
+        });
+        const tagsHtml = displayGenres.slice(0, 3).map(g => `<span class="rec-tag">${g}</span>`).join('');
+
+        const card = document.createElement('article');
+        card.className = 'rec-card';
+        card.innerHTML = `
+          <div class="rec-card-top">
+            <span class="rec-badge-left">${t('rank')} #${item.rank}</span>
+            <span class="rec-badge">${Math.round((item.matchScore / 25) * 100)}% ${t('match')}</span>
+          </div>
+          <div class="rec-img-wrapper">
+            <img src="${item.picture}" alt="${item.title}" loading="lazy">
+          </div>
+          <div class="rec-content">
+            <div class="rec-tags">${tagsHtml}</div>
+            <h3 class="rec-title-card">${item.title}</h3>
+            <p class="rec-desc" title="${translatedSynopsis}">${translatedSynopsis}</p>
+            <a href="https://myanimelist.net/${currentType}/${item.id}" target="_blank" rel="noopener noreferrer" class="rec-link">
+              <span>${t('watchOnMAL')}</span>
+              <i class="ph-bold ph-arrow-square-out"></i>
+            </a>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      recommendationsDiv.appendChild(grid);
+      recommendationsDiv.scrollIntoView();
+
+    } catch (error) {
+      console.error(error);
+      showErrorModal(t('errorTitle'), t('recFetchError'), 'https://res.cloudinary.com/dpu7hpxua/image/upload/v1778942757/2_krchew.png');
+    } finally {
+      btnAnalyze.innerHTML = originalBtnText;
+      btnAnalyze.disabled = false;
     }
   });
 
