@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: malytics_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-malytics}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-malytics_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-malytics}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-malytics} -d ${POSTGRES_DB:-malytics}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: malytics_app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: ${PORT:-8000}
+      HOST: 127.0.0.1
+      DATABASE_URL: postgres://${POSTGRES_USER:-malytics}:${POSTGRES_PASSWORD:-malytics_pass}@db:5432/${POSTGRES_DB:-malytics}
+      MAL_CLIENT_ID: ${MAL_CLIENT_ID}
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+
+volumes:
+  pgdata:
