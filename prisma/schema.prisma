@@ -13,12 +13,6 @@ model media_type {
   media_item media_item[]
 }
 
-model media_status {
-  status_id   Int          @id @default(autoincrement())
-  status_name String       @unique @db.VarChar(30)
-  media_item  media_item[]
-}
-
 model watch_status {
   status_id        Int                @id @default(autoincrement())
   status_name      String             @unique @db.VarChar(30)
@@ -34,23 +28,29 @@ model genre {
 model user_data {
   user_id          Int                @id @default(autoincrement())
   user_name        String             @unique @db.VarChar(50)
-  user_description String?            @default("no bio provided")
+  deleted_at       DateTime?          @db.Timestamptz(6)
+  version          Int                @default(1)
   user_media_stats user_media_stats[]
 }
 
 model media_item {
-  title_id     Int       @id @default(autoincrement())
-  title_name   String    @db.VarChar(200)
-  type_id      Int
-  release_date DateTime? @db.Date
-  status_id    Int
-  score        Decimal?  @db.Decimal(4, 2)
-  synopsis     String?
+  title_id    Int      @id @default(autoincrement())
+  mal_id      Int
+  title_name  String   @db.VarChar(200)
+  type_id     Int
+  rank        Int?
+  score       Decimal? @db.Decimal(4, 2)
+  synopsis    String?
+  picture_url String?
+  updated_at  DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
   type             media_type         @relation(fields: [type_id], references: [type_id], onDelete: Restrict)
-  status           media_status       @relation(fields: [status_id], references: [status_id], onDelete: Restrict)
   media_genres     media_genre[]
   user_media_stats user_media_stats[]
+
+  @@unique([type_id, mal_id])
+  @@index([type_id, rank])
+  @@index([title_name])
 }
 
 model media_genre {
@@ -60,6 +60,7 @@ model media_genre {
   genre    genre      @relation(fields: [genre_id], references: [genre_id], onDelete: Cascade)
 
   @@id([title_id, genre_id])
+  @@index([genre_id])
 }
 
 model user_media_stats {
@@ -67,9 +68,13 @@ model user_media_stats {
   title_id   Int
   user_score Int?
   status_id  Int
+  updated_at DateTime     @default(now()) @updatedAt @db.Timestamptz(6)
+  version    Int          @default(1)
+  
   user       user_data    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
   title      media_item   @relation(fields: [title_id], references: [title_id], onDelete: Cascade)
   status     watch_status @relation(fields: [status_id], references: [status_id], onDelete: Restrict)
 
   @@id([user_id, title_id])
+  @@index([user_id, status_id])
 }
