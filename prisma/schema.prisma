@@ -25,39 +25,10 @@ model watch_status {
   user_media_stats user_media_stats[]
 }
 
-model staff_role {
-  role_id     Int           @id @default(autoincrement())
-  role_name   String        @unique @db.VarChar(100)
-  media_staff media_staff[]
-}
-
 model genre {
   genre_id     Int           @id @default(autoincrement())
   genre_name   String        @unique @db.VarChar(50)
   media_genres media_genre[]
-}
-
-model studio {
-  studio_id          Int            @id @default(autoincrement())
-  studio_name        String         @unique @db.VarChar(50)
-  establishment_date DateTime?      @db.Date
-  media_studios      media_studio[]
-}
-
-model person {
-  person_id            Int                    @id @default(autoincrement())
-  full_name            String                 @db.VarChar(50)
-  birth_date           DateTime?              @db.Date
-  biography            String?
-  media_staff          media_staff[]
-  character_voice_cast character_voice_cast[]
-}
-
-model character {
-  character_id          Int                @id @default(autoincrement())
-  character_name        String             @db.VarChar(50)
-  character_description String?
-  media_characters      media_characters[]
 }
 
 model user_data {
@@ -79,9 +50,6 @@ model media_item {
   type             media_type         @relation(fields: [type_id], references: [type_id], onDelete: Restrict)
   status           media_status       @relation(fields: [status_id], references: [status_id], onDelete: Restrict)
   media_genres     media_genre[]
-  media_studios    media_studio[]
-  media_staff      media_staff[]
-  media_characters media_characters[]
   user_media_stats user_media_stats[]
 }
 
@@ -92,48 +60,6 @@ model media_genre {
   genre    genre      @relation(fields: [genre_id], references: [genre_id], onDelete: Cascade)
 
   @@id([title_id, genre_id])
-}
-
-model media_studio {
-  title_id  Int
-  studio_id Int
-  title     media_item @relation(fields: [title_id], references: [title_id], onDelete: Cascade)
-  studio    studio     @relation(fields: [studio_id], references: [studio_id], onDelete: Cascade)
-
-  @@id([title_id, studio_id])
-}
-
-model media_staff {
-  title_id  Int
-  person_id Int
-  role_id   Int
-  title     media_item @relation(fields: [title_id], references: [title_id], onDelete: Cascade)
-  person    person     @relation(fields: [person_id], references: [person_id], onDelete: Cascade)
-  role      staff_role @relation(fields: [role_id], references: [role_id], onDelete: Restrict)
-
-  @@id([title_id, person_id, role_id])
-}
-
-model media_characters {
-  title_id       Int
-  character_id   Int
-  character_role String                 @default("Main") @db.VarChar(20)
-  title          media_item             @relation(fields: [title_id], references: [title_id], onDelete: Cascade)
-  character      character              @relation(fields: [character_id], references: [character_id], onDelete: Cascade)
-  voice_cast     character_voice_cast[]
-
-  @@id([title_id, character_id])
-}
-
-model character_voice_cast {
-  title_id        Int
-  character_id    Int
-  person_id       Int
-  language        String           @default("Japanese") @db.VarChar(30)
-  person          person           @relation(fields: [person_id], references: [person_id], onDelete: Cascade)
-  media_character media_characters @relation(fields: [title_id, character_id], references: [title_id, character_id], onDelete: Cascade)
-
-  @@id([title_id, character_id, person_id])
 }
 
 model user_media_stats {
