@@ -26,11 +26,13 @@ model genre {
 }
 
 model user_data {
-  user_id          Int                @id @default(autoincrement())
-  user_name        String             @unique @db.VarChar(50)
-  deleted_at       DateTime?          @db.Timestamptz(6)
-  version          Int                @default(1)
-  user_media_stats user_media_stats[]
+  user_id            Int                  @id @default(autoincrement())
+  user_name          String               @unique @db.VarChar(50)
+  deleted_at         DateTime?            @db.Timestamptz(6)
+  version            Int                  @default(1)
+  user_media_stats   user_media_stats[]
+  recommendations    recommendations[]
+  custom_collections custom_collections[]
 }
 
 model media_item {
@@ -44,9 +46,11 @@ model media_item {
   picture_url String?
   updated_at  DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
-  type             media_type         @relation(fields: [type_id], references: [type_id], onDelete: Restrict)
-  media_genres     media_genre[]
-  user_media_stats user_media_stats[]
+  type                media_type            @relation(fields: [type_id], references: [type_id], onDelete: Restrict)
+  media_genres        media_genre[]
+  user_media_stats    user_media_stats[]
+  recommendation_item recommendation_item[]
+  collection_item     collection_item[]
 
   @@unique([type_id, mal_id])
   @@index([type_id, rank])
@@ -68,13 +72,65 @@ model user_media_stats {
   title_id   Int
   user_score Int?
   status_id  Int
-  updated_at DateTime     @default(now()) @updatedAt @db.Timestamptz(6)
-  version    Int          @default(1)
-  
-  user       user_data    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
-  title      media_item   @relation(fields: [title_id], references: [title_id], onDelete: Cascade)
-  status     watch_status @relation(fields: [status_id], references: [status_id], onDelete: Restrict)
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  version    Int      @default(1)
+
+  user   user_data    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  title  media_item   @relation(fields: [title_id], references: [title_id], onDelete: Cascade)
+  status watch_status @relation(fields: [status_id], references: [status_id], onDelete: Restrict)
 
   @@id([user_id, title_id])
   @@index([user_id, status_id])
+}
+
+model recommendations {
+  recommendation_id Int      @id @default(autoincrement())
+  user_id           Int
+  status            String   @default("new") @db.VarChar(20)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  version           Int      @default(1)
+
+  user user_data             @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  item recommendation_item[]
+
+  @@index([user_id, created_at])
+}
+
+model recommendation_item {
+  recommendation_id Int
+  title_id          Int
+  match_score       Decimal @db.Decimal(5, 2)
+  position          Int
+
+  recommendation recommendations @relation(fields: [recommendation_id], references: [recommendation_id], onDelete: Cascade)
+  title          media_item      @relation(fields: [title_id], references: [title_id], onDelete: Cascade)
+
+  @@id([recommendation_id, title_id])
+  @@index([title_id])
+}
+
+model custom_collections {
+  collection_id Int      @id @default(autoincrement())
+  user_id       Int
+  name          String   @db.VarChar(100)
+  description   String?
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user user_data         @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  item collection_item[]
+
+  @@unique([user_id, name])
+}
+
+model collection_item {
+  collection_id Int
+  title_id      Int
+  added_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  collection custom_collections @relation(fields: [collection_id], references: [collection_id], onDelete: Cascade)
+  title      media_item         @relation(fields: [title_id], references: [title_id], onDelete: Cascade)
+
+  @@id([collection_id, title_id])
+  @@index([title_id])
 }
