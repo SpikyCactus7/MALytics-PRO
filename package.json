@@ -4,7 +4,7 @@
   "description": "MALytics — це веб-додаток, який аналізує профіль користувача на MyAnimeList і пропонує нові тайтли для перегляду. Система порівнює ваші вподобання з глобальним рейтингом, враховуючи переглянуті списки та жанрові пріоритети.",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "tsx index.js"
   },
   "repository": {
     "type": "git",
@@ -18,11 +18,15 @@
   },
   "homepage": "https://github.com/Fitil4ik/MALytics#readme",
   "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "axios": "^1.13.5",
     "cors": "^2.8.6",
     "dotenv": "^17.4.1",
     "express": "^5.2.1",
-    "node-cron": "^4.2.1"
+    "node-cron": "^4.2.1",
+    "pg": "^8.23.1",
+    "tsx": "^4.23.15"
   },
   "directories": {
     "doc": "docs"
