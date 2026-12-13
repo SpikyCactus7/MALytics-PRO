@@ -4,7 +4,8 @@
   "description": "MALytics — це веб-додаток, який аналізує профіль користувача на MyAnimeList і пропонує нові тайтли для перегляду. Система порівнює ваші вподобання з глобальним рейтингом, враховуючи переглянуті списки та жанрові пріоритети.",
   "main": "index.js",
   "scripts": {
-    "start": "tsx index.js"
+    "start": "tsx index.js",
+    "test": "node --import tsx --test test/integration/recommendation.test.js"
   },
   "repository": {
     "type": "git",
