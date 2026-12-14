@@ -9,9 +9,10 @@ datasource db {
 }
 
 model media_type {
-  type_id    Int          @id @default(autoincrement())
-  type_name  String       @unique @db.VarChar(30)
-  media_item media_item[]
+  type_id        Int              @id @default(autoincrement())
+  type_name      String           @unique @db.VarChar(30)
+  media_item     media_item[]
+  sync_snapshots sync_snapshots[]
 }
 
 model watch_status {
@@ -34,6 +35,7 @@ model user_data {
   user_media_stats   user_media_stats[]
   recommendations    recommendations[]
   custom_collections custom_collections[]
+  sync_snapshots     sync_snapshots[]
 }
 
 model media_item {
@@ -134,4 +136,18 @@ model collection_item {
 
   @@id([collection_id, title_id])
   @@index([title_id])
+}
+
+model sync_snapshots {
+  snapshot_id   Int      @id @default(autoincrement())
+  user_id       Int
+  type_id       Int
+  synced_at     DateTime @default(now()) @db.Timestamptz(6)
+  total_watched Int
+  mean_score    Decimal? @db.Decimal(4, 2)
+
+  user user_data  @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  type media_type @relation(fields: [type_id], references: [type_id], onDelete: Restrict)
+
+  @@index([user_id, type_id, synced_at])
 }
