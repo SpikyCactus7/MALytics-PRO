@@ -3,6 +3,13 @@ const repo = require('../repositories/recommendationRepo');
 
 class ValidationError extends Error {}
 class NotFoundError extends Error {}
+class ConflictError extends Error {}
+
+const ALLOWED_TRANSITIONS = {
+  new: ['viewed', 'dismissed'],
+  viewed: ['dismissed'],
+  dismissed: [],
+}
 
 function validate(userId, items) {
   if (!Number.isInteger(userId)) throw new ValidationError('userId must be an integer');
@@ -30,4 +37,23 @@ async function createRecommendationBatch(userId, items) {
   }
 }
 
-module.exports = { createRecommendationBatch, ValidationError, NotFoundError };
+async function updateRecommendationStatus(recommendationId, expectedVersion, newStatus) {
+  if (!Number.isInteger(recommendationId) || !Number.isInteger(expectedVersion)) {
+    throw new ValidationError('recommendationId and expectedVersion must be integers');
+  }
+  if (!(newStatus in ALLOWED_TRANSITIONS)) throw new ValidationError('unknown status');
+
+  return prisma.$transaction(async (tx) => {
+    const current = await repo.findById(tx, recommendationId);
+    if (!current) throw new NotFoundError(`Recommendation ${recommendationId} not found`);
+    if (current.version !== expectedVersion) throw new ConflictError('Recommendation was changed by someone else');
+    if (!ALLOWED_TRANSITIONS[current.status].includes(newStatus)) {
+      throw new ValidationError(`Transition ${current.status} -> ${newStatus} is not allowed`);
+    }
+    const { count } = await repo.updateStatusIfVersion(tx, recommendationId, expectedVersion, newStatus);
+    if (count === 0) throw new ConflictError('Recommendation was changed by someone else');
+    return repo.findById(tx, recommendationId);
+  });
+}
+
+module.exports = { createRecommendationBatch, updateRecommendationStatus, ValidationError, NotFoundError, ConflictError };
