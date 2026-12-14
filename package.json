@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "start": "tsx index.js",
-    "test": "node --import tsx --test --test-concurrency=1 test/integration/recommendation.test.js test/integration/collection.test.js"
+    "test": "node --import tsx --test --test-concurrency=1 \"test/integration/*.test.js\""
   },
   "repository": {
     "type": "git",

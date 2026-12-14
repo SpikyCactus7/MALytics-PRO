@@ -8,11 +8,12 @@ process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 const prisma = require('../src/client');
 
 async function resetDb() {
-  await prisma.$executeRawUnsafe(
-    `TRUNCATE TABLE recommendation_item, recommendations, collection_item,
-     custom_collections, user_media_stats, media_genre, media_item, genre,
-     user_data, media_type, watch_status RESTART IDENTITY CASCADE`
-  );
+  const tables = await prisma.$queryRaw`
+    SELECT tablename FROM pg_tables
+    WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
+  if (tables.length === 0) return;
+  const list = tables.map((t) => `"${t.tablename}"`).join(', ');
+  await prisma.$executeRawUnsafe(`TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`);
 }
 
 module.exports = { prisma, resetDb };
