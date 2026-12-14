@@ -2,6 +2,7 @@ const prisma = require('../client');
 const repo = require('../repositories/collectionRepo');
 const { findActiveUser } = require('../repositories/recommendationRepo');
 const { ValidationError, NotFoundError, ConflictError } = require('../errors');
+const { normalizePaging } = require('../pagination');
 
 function assertInt(value, label) {
   if (!Number.isInteger(value)) throw new ValidationError(`${label} must be an integer`);
@@ -46,4 +47,10 @@ async function deleteCollection(collectionId, userId) {
   if (count === 0) throw new NotFoundError('Collection not found');
 }
 
-module.exports = { createCollection, addTitleToCollection, deleteCollection };
+async function listUserCollections(userId, paging) {
+  assertInt(userId, 'userId');
+  const { limit, offset } = normalizePaging(paging);
+  return repo.listCollectionsForUser(prisma, userId, limit, offset);
+}
+
+module.exports = { createCollection, addTitleToCollection, deleteCollection, listUserCollections };

@@ -17,4 +17,17 @@ function listItems(tx, collectionId) {
 function deleteOwned(client, collectionId, userId) {
   return client.custom_collections.deleteMany({ where: { collection_id: collectionId, user_id: userId } });
 }
-module.exports = { create, findOwned, addItem, listItems, deleteOwned };
+
+function listCollectionsForUser(client, userId, limit, offset) {
+  return client.$queryRaw`
+    SELECT c.collection_id, c.name, c.description, c.created_at,
+           COUNT(ci.title_id)::int AS items_count
+    FROM custom_collections c
+    LEFT JOIN collection_item ci ON ci.collection_id = c.collection_id
+    WHERE c.user_id = ${userId}
+    GROUP BY c.collection_id
+    ORDER BY c.created_at DESC, c.collection_id DESC
+    LIMIT ${limit} OFFSET ${offset}`;
+}
+
+module.exports = { create, findOwned, addItem, listItems, deleteOwned, listCollectionsForUser };

@@ -1,7 +1,7 @@
 const { test, beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { prisma, resetDb } = require('../db');
-const { createRecommendationBatch, updateRecommendationStatus } = require('../../src/services/recommendationService');
+const { createRecommendationBatch, updateRecommendationStatus, getLatestRecommendations } = require('../../src/services/recommendationService');
 const { ValidationError, NotFoundError, ConflictError } = require('../../src/errors');
 
 let user, titles;
@@ -101,4 +101,30 @@ test('конкурентні оновлення: успішне лише одн�
   assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
   assert.equal(failed.length, 1);
   assert.ok(failed[0].reason instanceof ConflictError);
+});
+
+test('SELECT: рекомендації відсортовані за match_score з пагінацією', async () => {
+  await createRecommendationBatch(user.user_id, [
+    { title_id: titles[0].title_id, match_score: 50 },
+    { title_id: titles[1].title_id, match_score: 90 },
+    { title_id: titles[2].title_id, match_score: 70 },
+  ]);
+  const page1 = await getLatestRecommendations(user.user_id, { limit: 2 });
+  assert.deepEqual(page1.map((r) => Number(r.match_score)), [90, 70]);
+  assert.equal(page1[0].title_name, 'Title 2');
+  const page2 = await getLatestRecommendations(user.user_id, { limit: 2, offset: 2 });
+  assert.deepEqual(page2.map((r) => Number(r.match_score)), [50]);
+});
+
+test('SELECT: повертається лише останній пакет рекомендацій', async () => {
+  await createRecommendationBatch(user.user_id, [{ title_id: titles[0].title_id, match_score: 10 }]);
+  await createRecommendationBatch(user.user_id, [{ title_id: titles[1].title_id, match_score: 99 }]);
+  const rows = await getLatestRecommendations(user.user_id);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].title_name, 'Title 2');
+});
+
+test('SELECT: невалідна пагінація дає ValidationError', async () => {
+  await assert.rejects(getLatestRecommendations(user.user_id, { limit: 0 }), ValidationError);
+  await assert.rejects(getLatestRecommendations(user.user_id, { offset: -1 }), ValidationError);
 });

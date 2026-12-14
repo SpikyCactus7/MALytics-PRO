@@ -1,6 +1,7 @@
 const prisma = require('../client');
 const repo = require('../repositories/recommendationRepo');
 const { ValidationError, NotFoundError, ConflictError } = require('../errors');
+const { normalizePaging } = require('../pagination');
 
 const ALLOWED_TRANSITIONS = {
   new: ['viewed', 'dismissed'],
@@ -53,4 +54,10 @@ async function updateRecommendationStatus(recommendationId, expectedVersion, new
   });
 }
 
-module.exports = { createRecommendationBatch, updateRecommendationStatus };
+async function getLatestRecommendations(userId, paging) {
+  if (!Number.isInteger(userId)) throw new ValidationError('userId must be an integer');
+  const { limit, offset } = normalizePaging(paging);
+  return repo.listRecommendationsForUser(prisma, userId, limit, offset);
+}
+
+module.exports = { createRecommendationBatch, updateRecommendationStatus, getLatestRecommendations };

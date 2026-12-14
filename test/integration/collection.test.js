@@ -1,7 +1,7 @@
 const { test, beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { prisma, resetDb } = require('../db');
-const { createCollection, addTitleToCollection, deleteCollection } = require('../../src/services/collectionService');
+const { createCollection, addTitleToCollection, deleteCollection, listUserCollections } = require('../../src/services/collectionService');
 const { ValidationError, NotFoundError, ConflictError } = require('../../src/errors');
 
 let user, other, titles;
@@ -65,4 +65,23 @@ test('видалення чужої або неіснуючої підбірки
   await assert.rejects(deleteCollection(c.collection_id, other.user_id), NotFoundError);
   await assert.rejects(deleteCollection(99999, user.user_id), NotFoundError);
   assert.equal(await prisma.custom_collections.count(), 1);
+});
+
+test('SELECT: список підбірок з кількістю елементів, порядком і пагінацією', async () => {
+  const a = await createCollection(user.user_id, 'A');
+  await createCollection(user.user_id, 'B');
+  const c = await createCollection(user.user_id, 'C');
+  await addTitleToCollection(a.collection_id, user.user_id, titles[0].title_id);
+  await addTitleToCollection(a.collection_id, user.user_id, titles[1].title_id);
+  await addTitleToCollection(c.collection_id, user.user_id, titles[0].title_id);
+  await createCollection(other.user_id, 'Чужа');
+
+  const page1 = await listUserCollections(user.user_id, { limit: 2 });
+  assert.deepEqual(page1.map((x) => [x.name, x.items_count]), [['C', 1], ['B', 0]]);
+  const page2 = await listUserCollections(user.user_id, { limit: 2, offset: 2 });
+  assert.deepEqual(page2.map((x) => [x.name, x.items_count]), [['A', 2]]);
+});
+
+test('SELECT: невалідна пагінація підбірок', async () => {
+  await assert.rejects(listUserCollections(user.user_id, { limit: 1000 }), ValidationError);
 });
