@@ -14,7 +14,64 @@
 
 ### Запит 2: Топ-3 аніме у кожному жанрі за середньою оцінкою користувачів
 
-<!-- учасник 2 -->
+Файл: `src/repositories/genreRankingRepo.js`, сервіс: `src/services/genreRankingService.js`, тести: `test/integration/genreRanking.test.js`.
+
+**Бізнес-питання:**
+Які тайтли найвище оцінюють користувачі системи в кожному жанрі?
+
+**SQL-запит:**
+
+```sql
+WITH title_genre_stats AS (
+      SELECT g.genre_id, g.genre_name, m.title_id, m.title_name,
+             ROUND(AVG(ums.user_score), 2)::float8 AS avg_user_score,
+             COUNT(*)::int                          AS votes
+      FROM genre g
+      JOIN media_genre mg       ON mg.genre_id  = g.genre_id
+      JOIN media_item m         ON m.title_id   = mg.title_id
+      JOIN user_media_stats ums ON ums.title_id = m.title_id
+      JOIN user_data u          ON u.user_id    = ums.user_id AND u.deleted_at IS NULL
+      WHERE ums.user_score > 0
+      GROUP BY g.genre_id, g.genre_name, m.title_id, m.title_name
+      HAVING COUNT(*) >= ${minVotes}
+    ),
+    ranked AS (
+      SELECT *,
+             ROW_NUMBER() OVER (
+               PARTITION BY genre_id
+               ORDER BY avg_user_score DESC, votes DESC, title_name ASC, title_id ASC
+             ) AS place
+      FROM title_genre_stats
+    )
+    SELECT genre_name, place::int AS place, title_id, title_name, avg_user_score, votes
+    FROM ranked
+    WHERE place <= 3
+    ORDER BY genre_name ASC, place ASC`
+```
+
+**Пояснення:**
+
+- CTE `title_genre_stats` рахує для кожної пари «жанр і тайтл» середню оцінку користувачів та кількість голосів. Для цього з'єднуються п'ять таблиць: `genre`, `media_genre`, `media_item`, `user_media_stats`, `user_data`. Тайтл з кількома жанрами потрапляє в кожен із них.
+- Користувачі з `deleted_at IS NOT NULL` не враховуються: умова стоїть у `JOIN`, тому м'яко видалені акаунти не впливають на рейтинг.
+- Оцінка `0` у MyAnimeList означає «без оцінки», тому `WHERE ums.user_score > 0` її відкидає (разом із `NULL`).
+- `HAVING COUNT(*) >= $1` відсікає тайтли, які оцінило надто мало людей: один голос «10» не повинен виводити тайтл на перше місце.
+- CTE `ranked` через `ROW_NUMBER() OVER (PARTITION BY genre_id ...)` нумерує тайтли всередині кожного жанру. Рівні середні оцінки розрізняються за кількістю голосів (більше голосів вище), потім за назвою та `title_id`, тому порядок завжди однозначний.
+- Зовнішній `WHERE place <= 3` залишає по три найкращі тайтли в кожному жанрі. Фільтр стоїть поза CTE, бо результат віконної функції не можна використати в `WHERE` того ж запиту.
+- `ROUND(...)::float8` і `::int` потрібні, щоб драйвер повертав звичайні числа JavaScript: за замовчуванням `AVG` дає `numeric`, а `COUNT` дає `bigint`.
+- Індекси: `genre_name` має `UNIQUE`, у `media_genre` є первинний ключ `(title_id, genre_id)` та індекс на `genre_id`, у `media_item` первинний ключ `title_id`. Таблиця `user_media_stats` має первинний ключ `(user_id, title_id)`, тобто починається з `user_id`, а запит з'єднує її за `title_id`. Тому вона читається повністю, що природно для аналітики по всіх користувачах. Для більшої бази це місце можна прискорити окремим індексом на `user_media_stats (title_id)`.
+- Обмеження: аніме та манга враховуються разом, бо жанри в них спільні.
+
+**Приклад виводу** (тестові дані, `minVotes = 2`):
+
+| genre_name | place | title_name | avg_user_score | votes |
+|------------|-------|------------|----------------|-------|
+| Action | 1 | T3 | 9.0 | 3 |
+| Action | 2 | T1 | 9.0 | 2 |
+| Action | 3 | T2 | 7.0 | 2 |
+| Drama | 1 | T1 | 9.0 | 2 |
+| Drama | 2 | T6 | 8.0 | 2 |
+
+У жанрі Action тайтли `T3` та `T1` мають однакову середню оцінку 9.0, але `T3` оцінили троє користувачів проти двох, тому він вище. Тайтл `T4` у топ не потрапляє: оцінка видаленого користувача не враховується. При `minVotes = 1` у жанрі Action на перше місце виходить `T5` (оцінка 10 від одного користувача).
 
 ### Запит 3: Смаковий профіль користувача
 
