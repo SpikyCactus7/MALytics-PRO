@@ -1,9 +1,8 @@
 const { test, beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { prisma, resetDb } = require('../db');
-const {
-  createRecommendationBatch, updateRecommendationStatus, ValidationError, NotFoundError, ConflictError
-} = require('../../src/services/recommendationService');
+const { createRecommendationBatch, updateRecommendationStatus } = require('../../src/services/recommendationService');
+const { ValidationError, NotFoundError, ConflictError } = require('../../src/errors');
 
 let user, titles;
 

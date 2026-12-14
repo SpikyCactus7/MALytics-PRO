@@ -1,9 +1,6 @@
 const prisma = require('../client');
 const repo = require('../repositories/recommendationRepo');
-
-class ValidationError extends Error {}
-class NotFoundError extends Error {}
-class ConflictError extends Error {}
+const { ValidationError, NotFoundError, ConflictError } = require('../errors');
 
 const ALLOWED_TRANSITIONS = {
   new: ['viewed', 'dismissed'],
@@ -56,4 +53,4 @@ async function updateRecommendationStatus(recommendationId, expectedVersion, new
   });
 }
 
-module.exports = { createRecommendationBatch, updateRecommendationStatus, ValidationError, NotFoundError, ConflictError };
+module.exports = { createRecommendationBatch, updateRecommendationStatus };
