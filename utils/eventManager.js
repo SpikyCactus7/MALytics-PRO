@@ -46,7 +46,19 @@ function logAnalytics({ responseData }) {
     }
 }
 
+async function saveToDb({ username: cacheKey, responseData }) {
+    const type = cacheKey.split(':::').pop();
+    try {
+        const { importProfile } = require('../src/services/syncService');
+        const res = await importProfile(responseData.username, type, responseData.list);
+        logger.info(`[SyncDB] ${responseData.username} (${type}): записів ${res.imported}, змінено ${res.changed}, видалено ${res.removed}`);
+    } catch (err) {
+        logger.error(`[SyncDB] Не вдалося зберегти ${cacheKey}: ${err.message}`);
+    }
+}
+
 eventBus.on('profile_ready', updateCache);
 eventBus.on('profile_ready', logAnalytics);
+eventBus.on('profile_ready', saveToDb);
 
 module.exports = eventBus;
