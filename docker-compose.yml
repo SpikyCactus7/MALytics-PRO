@@ -11,14 +11,43 @@ services:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./migrations:/docker-entrypoint-initdb.d
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-malytics} -d ${POSTGRES_DB:-malytics}"]
       interval: 5s
       timeout: 5s
       retries: 5
 
+  db_test:
+    image: postgres:16-alpine
+    container_name: malytics_db_test
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-malytics}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-malytics_pass}
+      POSTGRES_DB: malytics_test
+    ports:
+      - "${POSTGRES_TEST_PORT:-5434}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-malytics} -d malytics_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  migrate:
+    image: malytics-app:local
+    build: .
+    container_name: malytics_migrate
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-malytics}:${POSTGRES_PASSWORD:-malytics_pass}@db:5432/${POSTGRES_DB:-malytics}
+    command: sh -c "npx prisma migrate deploy && npx prisma db execute --file prisma/seed.sql"
+    restart: "no"
+
   app:
+    image: malytics-app:local
     build: .
     container_name: malytics_app
     depends_on:
@@ -34,6 +63,18 @@ services:
     volumes:
       - .:/app
       - /app/node_modules
+
+  test:
+    image: malytics-app:local
+    build: .
+    profiles: ["test"]
+    depends_on:
+      db_test:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-malytics}:${POSTGRES_PASSWORD:-malytics_pass}@db_test:5432/malytics_test
+      TEST_DATABASE_URL: postgres://${POSTGRES_USER:-malytics}:${POSTGRES_PASSWORD:-malytics_pass}@db_test:5432/malytics_test
+    command: sh -c "npx prisma migrate deploy && npm test"
 
 volumes:
   pgdata:
