@@ -38,7 +38,6 @@ services:
   migrate:
     image: malytics-app:local
     build: .
-    profiles: ["test"]
     container_name: malytics_migrate
     depends_on:
       db:
