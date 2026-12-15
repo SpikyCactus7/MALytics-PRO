@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-malytics_pass}
       POSTGRES_DB: ${POSTGRES_DB:-malytics}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -20,6 +20,7 @@ services:
   db_test:
     image: postgres:16-alpine
     container_name: malytics_db_test
+    profiles: ["test"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-malytics}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-malytics_pass}
@@ -37,6 +38,7 @@ services:
   migrate:
     image: malytics-app:local
     build: .
+    profiles: ["test"]
     container_name: malytics_migrate
     depends_on:
       db:
