@@ -317,7 +317,7 @@
         card.innerHTML = `
           <div class="rec-card-top">
             <span class="rec-badge-left">${t('rank')} #${item.rank}</span>
-            <span class="rec-badge">${Math.round((item.matchScore / 25) * 100)}% ${t('match')}</span>
+            <span class="rec-badge">${Math.round(item.matchScore)}% ${t('match')}</span>
           </div>
           <div class="rec-img-wrapper">
             <img src="${item.picture}" alt="${item.title}" loading="lazy">

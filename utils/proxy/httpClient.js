@@ -9,6 +9,7 @@ class HTTPclient {
             logger.error(`[HTTP ERROR] ${method} ${url} — Status: ${response.status}, Response: ${errorText}`);
             const error = new Error(`HTTP error! Status: ${response.status}`);
             error.status = response.status;
+            error.response = { status: response.status };
             throw error;
         }
         return await response.json();

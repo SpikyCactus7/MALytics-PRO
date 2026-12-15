@@ -13,7 +13,10 @@ class SafeEventBus extends EventEmitter {
         let handled = false;
         for (const listener of listeners) {
             try {
-                listener.apply(this, args);
+                const res = listener.apply(this, args);
+                if (res && typeof res.then === 'function') {
+                    res.catch((err) => this.emit('error', err));
+                }
                 handled = true;
             } catch (err) {
                 this.emit('error', err);
@@ -46,16 +49,36 @@ function logAnalytics({ responseData }) {
     }
 }
 
-async function saveToDb({ username: cacheKey, responseData }) {
+const pendingSyncs = new Map();
+
+function saveToDb({ username: cacheKey, responseData }) {
+    if (!responseData || !responseData.username || !Array.isArray(responseData.list)) return;
+
     const type = cacheKey.split(':::').pop();
-    try {
-        const { importProfile } = require('../src/services/syncService');
-        const res = await importProfile(responseData.username, type, responseData.list);
-        logger.info(`[SyncDB] ${responseData.username} (${type}): записів ${res.imported}, змінено ${res.changed}, видалено ${res.removed}`);
-    } catch (err) {
-        logger.error(`[SyncDB] Не вдалося зберегти ${cacheKey}: ${err.message}`);
-    }
+    const normalizedName = responseData.username.trim().toLowerCase();
+
+    const syncPromise = (async () => {
+        try {
+            const { importProfile } = require('../src/services/syncService');
+            const res = await importProfile(responseData.username, type, responseData.list);
+            logger.info(`[SyncDB] ${responseData.username} (${type}): записів ${res.imported}, змінено ${res.changed}, видалено ${res.removed}`);
+        } catch (err) {
+            logger.error(`[SyncDB] Не вдалося зберегти ${cacheKey}: ${err.message}`);
+        } finally {
+            if (pendingSyncs.get(normalizedName) === syncPromise) {
+                pendingSyncs.delete(normalizedName);
+            }
+        }
+    })();
+
+    pendingSyncs.set(normalizedName, syncPromise);
 }
+
+eventBus.waitForSync = async function (username) {
+    if (typeof username !== 'string') return;
+    const pending = pendingSyncs.get(username.trim().toLowerCase());
+    if (pending) await pending;
+};
 
 eventBus.on('profile_ready', updateCache);
 eventBus.on('profile_ready', logAnalytics);
